@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: evalguard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: EVALGUARD_ENV
+        value: production
+      - key: EVALGUARD_RATE_LIMIT_RPM
+        value: "120"
