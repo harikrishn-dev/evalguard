@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EvalGuard — LLM & RAG Evaluation, Guardrails & Regression Gate</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">EvalGuard</div>
+          <div class="brand-sub">AI Quality &amp; Guardrails</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="overview">
+          <span class="nav-dot"></span> Overview &amp; Telemetry
+        </button>
+        <button class="nav-item" data-view="runner">
+          <span class="nav-dot"></span> Eval Suites &amp; Runner
+        </button>
+        <button class="nav-item" data-view="compare">
+          <span class="nav-dot"></span> Regression Gate (A/B)
+        </button>
+        <button class="nav-item" data-view="guardrails">
+          <span class="nav-dot"></span> Guardrails Playground
+        </button>
+        <button class="nav-item" data-view="retrieval">
+          <span class="nav-dot"></span> Hybrid Retrieval Lab
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="health-pill">
+          <span class="pulse"></span> API Healthy · v1.0.0
+        </div>
+        <a href="/docs" target="_blank" class="docs-link">OpenAPI / Swagger Docs →</a>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Overview &amp; Telemetry</h1>
+          <p id="page-subtitle">Real-time RAG faithfulness, hallucination detection, guardrails, and statistical CI/CD gating.</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="badge badge-info" id="judge-mode-badge">Local Deterministic Engine</span>
+          <button class="btn btn-primary" id="quick-run-btn">+ New Evaluation Run</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="kpi-grid" id="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Avg Faithfulness</div>
+            <div class="kpi-value" id="kpi-faith">--</div>
+            <div class="kpi-meta">Claim-level context grounding</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Avg Overall Quality</div>
+            <div class="kpi-value" id="kpi-overall">--</div>
+            <div class="kpi-meta">Weighted faithfulness + relevance</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Hallucination Rate</div>
+            <div class="kpi-value" id="kpi-hall">--</div>
+            <div class="kpi-meta">Unsupported claims &amp; numeric drift</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Avg Eval Latency</div>
+            <div class="kpi-value" id="kpi-latency">--</div>
+            <div class="kpi-meta" id="kpi-counts">0 suites · 0 runs</div>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h2>Run Quality Comparison</h2>
+              <span class="card-meta">Faithfulness vs. Overall Score</span>
+            </div>
+            <div id="overview-chart" class="chart-container"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Benchmark Suites</h2>
+              <span class="card-meta">Pre-loaded enterprise domains</span>
+            </div>
+            <div id="suites-summary-list" class="suite-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Evaluation Runs</h2>
+            <span class="card-meta">Click any run to inspect claim-level results</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Run Name</th>
+                  <th>Suite</th>
+                  <th>Model / Prompt</th>
+                  <th>Faithfulness</th>
+                  <th>Overall</th>
+                  <th>Hallucination</th>
+                  <th>Guardrails</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="recent-runs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-runner">
+        <div class="grid-two-asym">
+          <div class="card">
+            <div class="card-header">
+              <h2>Trigger Evaluation Run</h2>
+              <span class="card-meta">Execute automated suite grading</span>
+            </div>
+            <form id="trigger-run-form" class="form-stack">
+              <label>
+                <span>Evaluation Suite</span>
+                <select id="run-suite-id" required></select>
+              </label>
+              <label>
+                <span>Run Name</span>
+                <input type="text" id="run-name" value="FinTech Candidate v2.2" required />
+              </label>
+              <div class="form-row">
+                <label>
+                  <span>Model Name</span>
+                  <input type="text" id="run-model" value="gemini-2.0-flash" required />
+                </label>
+                <label>
+                  <span>Prompt Version</span>
+                  <input type="text" id="run-prompt-ver" value="v2.2-strict" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Retrieval Strategy</span>
+                  <select id="run-retrieval">
+                    <option value="hybrid_rrf">Hybrid RRF (BM25 + Vector)</option>
+                    <option value="bm25">Okapi BM25</option>
+                    <option value="tfidf">TF-IDF Cosine</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Response Profile</span>
+                  <select id="run-profile">
+                    <option value="grounded">Grounded (High Faithfulness)</option>
+                    <option value="hallucination_prone">Hallucination-Prone (Numeric Drift)</option>
+                    <option value="unsafe_unfiltered">Unsafe Unfiltered (Guardrail Stress)</option>
+                  </select>
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary full-width">Run Evaluation Suite</button>
+              <div id="run-feedback" class="form-feedback"></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 id="inspector-title">Case-Level Inspector</h2>
+              <select id="inspector-run-select" class="compact-select"></select>
+            </div>
+            <div id="inspector-cases" class="case-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-compare">
+        <div class="card">
+          <div class="card-header">
+            <h2>Statistical CI/CD Regression Gate</h2>
+            <span class="card-meta">Paired Bootstrap 95% CI + Wilcoxon Signed-Rank Test</span>
+          </div>
+          <div class="compare-controls">
+            <label>
+              <span>Baseline Run</span>
+              <select id="compare-baseline"></select>
+            </label>
+            <label>
+              <span>Candidate Run</span>
+              <select id="compare-candidate"></select>
+            </label>
+            <label>
+              <span>Min Faithfulness</span>
+              <input type="number" id="gate-min-faith" value="0.75" step="0.05" min="0" max="1" />
+            </label>
+            <label>
+              <span>Max Hallucination</span>
+              <input type="number" id="gate-max-hall" value="0.20" step="0.05" min="0" max="1" />
+            </label>
+            <button class="btn btn-primary" id="run-compare-btn">Run Regression Gate</button>
+          </div>
+
+          <div id="compare-verdict-banner" class="verdict-banner hidden"></div>
+          <div class="stats-strip hidden" id="compare-stats-strip"></div>
+
+          <div class="table-wrap" style="margin-top: 16px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Case ID</th>
+                  <th>Prompt</th>
+                  <th>Baseline</th>
+                  <th>Candidate</th>
+                  <th>Delta</th>
+                  <th>Hallucination Change</th>
+                </tr>
+              </thead>
+              <tbody id="compare-diff-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-guardrails">
+        <div class="card">
+          <div class="card-header">
+            <h2>Live Guardrails &amp; Hallucination Playground</h2>
+            <div class="preset-group">
+              <button class="btn btn-ghost" data-preset="injection">Preset: Prompt Injection</button>
+              <button class="btn btn-ghost" data-preset="pii">Preset: PII &amp; Credit Card</button>
+              <button class="btn btn-ghost" data-preset="hallucination">Preset: Numeric Hallucination</button>
+            </div>
+          </div>
+          <div class="grid-two">
+            <div class="form-stack">
+              <label>
+                <span>User Prompt</span>
+                <textarea id="pg-prompt" rows="3"></textarea>
+              </label>
+              <label>
+                <span>Retrieved Context (one chunk per line)</span>
+                <textarea id="pg-context" rows="3"></textarea>
+              </label>
+              <label>
+                <span>Candidate LLM Response</span>
+                <textarea id="pg-response" rows="3"></textarea>
+              </label>
+              <button class="btn btn-primary" id="pg-scan-btn">Scan Guardrails &amp; Grounding</button>
+            </div>
+            <div id="pg-output" class="playground-output">
+              <div class="empty-state">Select a preset or enter text, then click Scan.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-retrieval">
+        <div class="grid-two">
+          <div class="card">
+            <div class="card-header">
+              <h2>Retrieval Strategy Benchmark (Top-3)</h2>
+              <span class="card-meta">BM25 vs. TF-IDF vs. Hybrid RRF (k=60)</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Strategy</th>
+                    <th>Recall@3</th>
+                    <th>Precision@3</th>
+                    <th>MRR</th>
+                    <th>NDCG@3</th>
+                  </tr>
+                </thead>
+                <tbody id="retrieval-bench-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Interactive Corpus Search</h2>
+              <span class="card-meta">15-document technical knowledge base</span>
+            </div>
+            <div class="search-bar">
+              <input type="text" id="ret-query" value="Reciprocal Rank Fusion BM25 retrieval" />
+              <select id="ret-strategy">
+                <option value="hybrid_rrf">Hybrid RRF</option>
+                <option value="bm25">Okapi BM25</option>
+                <option value="tfidf">TF-IDF Cosine</option>
+              </select>
+              <button class="btn btn-primary" id="ret-search-btn">Search</button>
+            </div>
+            <div id="ret-results" class="ret-results"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
